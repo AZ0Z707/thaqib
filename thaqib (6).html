@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ثاقب | مفتش ساما الافتراضي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root{
+    --ink:#EDEFF2;
+    --text-soft:#B7BEC9;
+    --paper:#0A0E14;
+    --paper-2:#141A23;
+    --surface:#1A212C;
+    --gold:#D4AF5A;
+    --gold-light:#7A6531;
+    --slate:#8891A0;
+    --green:#3FC088;
+    --green-bg:rgba(63,192,136,0.14);
+    --red:#F0625A;
+    --red-bg:rgba(240,98,90,0.14);
+    --amber:#E3B24C;
+    --amber-bg:rgba(227,178,76,0.14);
+    --line:#252C38;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(1100px 500px at 50% -10%, rgba(212,175,90,0.06), transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    font-weight:400;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  .display{font-family:'Almarai', sans-serif;}
+
+  /* ===== Top bar ===== */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 40px;
+    border-bottom:1px solid var(--line);
+    background:var(--paper);
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:38px; height:38px; border-radius:50%;
+    border:1.5px solid var(--ink);
+    position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .brand-mark::after{
+    content:"";
+    width:6px; height:6px;
+    background:var(--gold);
+    border-radius:50%;
+  }
+  .brand-mark::before{
+    content:"";
+    position:absolute; inset:5px;
+    border:1px dashed var(--gold-light);
+    border-radius:50%;
+  }
+  .brand-text .name{font-family:'Almarai',sans-serif; font-weight:800; font-size:20px; letter-spacing:0.5px;}
+  .brand-text .tag{font-size:11px; color:var(--slate); letter-spacing:1.5px; margin-top:2px;}
+
+  .steps{display:flex; gap:0; align-items:center;}
+  .step{
+    display:flex; align-items:center; gap:8px;
+    padding:0 16px; font-size:12px; color:var(--slate);
+    position:relative;
+  }
+  .step .num{
+    font-family:'IBM Plex Mono',monospace; font-size:11px;
+    width:20px; height:20px; border-radius:50%;
+    border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--slate);
+  }
+  .step.active .num{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+  .step.done .num{background:var(--green); color:#fff; border-color:var(--green);}
+  .step.active span.label{color:var(--ink); font-weight:600;}
+  .step:not(:last-child)::after{
+    content:""; width:24px; height:1px; background:var(--line); margin-inline-start:8px;
+  }
+
+  main{max-width:980px; margin:0 auto; padding:56px 32px 100px;}
+  .page{display:none;}
+  .page.active{display:block; animation:fade .5s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ===== Page 1: Upload ===== */
+  .hero{text-align:center; margin-bottom:44px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--gold);
+    letter-spacing:2px; text-transform:uppercase; margin-bottom:14px;
+  }
+  .hero h1{font-family:'Almarai',sans-serif; font-weight:800; font-size:38px; line-height:1.35; margin-bottom:16px;}
+  .hero p{color:var(--slate); font-size:15px; max-width:520px; margin:0 auto; line-height:1.9;}
+
+  .dropzone{
+    border:1.5px dashed var(--line);
+    background:var(--surface);
+    border-radius:8px;
+    padding:56px 32px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .2s, background .2s;
+    position:relative;
+  }
+  .dropzone:hover, .dropzone.drag{border-color:var(--gold); background:rgba(212,175,90,0.06);}
+  .dropzone .icon{
+    width:56px; height:56px; margin:0 auto 18px; border-radius:50%;
+    border:1px solid var(--ink); display:flex; align-items:center; justify-content:center;
+  }
+  .dropzone h3{font-family:'Almarai',sans-serif; font-weight:700; font-size:18px; margin-bottom:8px;}
+  .dropzone p{color:var(--slate); font-size:13px;}
+  .dropzone input{display:none;}
+  .filetypes{margin-top:18px; display:flex; gap:10px; justify-content:center;}
+  .chip{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--slate);
+    border:1px solid var(--line); border-radius:20px; padding:4px 12px;
+  }
+
+  .filepicked{
+    display:none; align-items:center; justify-content:space-between;
+    border:1px solid var(--line); border-radius:8px; padding:18px 22px; margin-top:20px;
+    background:var(--surface);
+  }
+  .filepicked.show{display:flex;}
+  .filepicked .fname{font-weight:600; font-size:14px;}
+  .filepicked .fmeta{color:var(--slate); font-size:12px; margin-top:3px;}
+
+  .btn{
+    font-family:'IBM Plex Sans Arabic',sans-serif; font-weight:600; font-size:14px;
+    background:var(--ink); color:var(--paper); border:none; border-radius:4px;
+    padding:14px 30px; cursor:pointer; transition:background .2s, transform .1s;
+  }
+  .btn:hover{background:#FFFFFF;}
+  .btn:active{transform:scale(0.98);}
+  .btn:disabled{background:var(--line); color:var(--slate); cursor:not-allowed;}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--ink);}
+  .btn.ghost:hover{background:var(--paper-2);}
+  .btn.gold{background:var(--gold); }
+  .btn.gold:hover{background:#E4C378;}
+
+  .actions{display:flex; justify-content:center; gap:14px; margin-top:28px;}
+
+  .demo-note{
+    margin-top:36px; font-size:12px; color:var(--slate); text-align:center; line-height:1.8;
+  }
+
+  /* ===== Page 2: Loading ===== */
+  .loading-wrap{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:60px 0;
+  }
+  .seal-spin{
+    width:120px; height:120px; border-radius:50%;
+    border:1.5px dashed var(--gold-light);
+    display:flex; align-items:center; justify-content:center;
+    animation:spin 6s linear infinite;
+    margin-bottom:36px;
+    position:relative;
+  }
+  .seal-spin::before{
+    content:""; position:absolute; inset:14px; border-radius:50%; border:1px solid var(--line);
+  }
+  .seal-spin .dot{width:10px; height:10px; background:var(--gold); border-radius:50%;}
+  @keyframes spin{from{transform:rotate(0deg);} to{transform:rotate(360deg);}}
+
+  .load-steps{width:100%; max-width:380px;}
+  .load-step{
+    display:flex; align-items:center; gap:12px; padding:10px 0; font-size:14px; color:var(--slate);
+    border-bottom:1px solid var(--line);
+    opacity:0.4;
+  }
+  .load-step.current{opacity:1; color:var(--ink); font-weight:600;}
+  .load-step.finished{opacity:0.8; color:var(--green);}
+  .load-step .mark{font-family:'IBM Plex Mono',monospace; font-size:12px; width:16px;}
+
+  .error-box{
+    display:none; text-align:center; margin-top:30px; padding:22px; border:1px solid var(--red);
+    background:var(--red-bg); border-radius:6px; color:var(--red); max-width:460px; margin-inline:auto;
+  }
+  .error-box.show{display:block;}
+
+  /* ===== Page 3: Dashboard ===== */
+  .dash-head{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:34px; flex-wrap:wrap; gap:20px;}
+  .dash-head h2{font-family:'Almarai',sans-serif; font-size:26px; font-weight:800;}
+  .dash-head .fname-tag{color:var(--slate); font-size:13px; margin-top:6px;}
+
+  .score-panel{
+    display:grid; grid-template-columns:220px 1fr; gap:40px; align-items:center;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:34px;
+    margin-bottom:36px;
+    box-shadow:0 20px 40px -24px rgba(0,0,0,0.6);
+  }
+  .seal{
+    width:180px; height:180px; border-radius:50%; margin:0 auto; position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .seal svg{position:absolute; inset:0; transform:rotate(-90deg);}
+  .seal .center{
+    width:132px; height:132px; border-radius:50%; background:var(--paper);
+    border:1px dashed var(--gold-light);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:2;
+  }
+  .seal .score-num{font-family:'IBM Plex Mono',monospace; font-size:38px; font-weight:600;}
+  .seal .score-label{font-size:10px; color:var(--slate); letter-spacing:1px; margin-top:4px;}
+
+  .summary-text{font-size:14px; line-height:2; color:var(--text-soft);}
+  .summary-text .lead{font-family:'Almarai',sans-serif; font-weight:700; font-size:16px; display:block; margin-bottom:8px;}
+
+  .stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-bottom:40px;}
+  .stat-card{
+    border:1px solid var(--line); border-radius:8px; padding:22px; background:var(--surface);
+    border-top:3px solid var(--ink);
+    box-shadow:0 14px 30px -22px rgba(0,0,0,0.6);
+  }
+  .stat-card.matched{border-top-color:var(--green);}
+  .stat-card.violation{border-top-color:var(--red);}
+  .stat-card.review{border-top-color:var(--amber);}
+  .stat-card .n{font-family:'IBM Plex Mono',monospace; font-size:30px; font-weight:600;}
+  .stat-card .l{font-size:13px; color:var(--slate); margin-top:6px;}
+
+  .section-title{
+    display:flex; align-items:center; gap:10px; font-family:'Almarai',sans-serif; font-weight:700; font-size:17px;
+    margin:40px 0 16px;
+  }
+  .section-title .bar{width:22px; height:2px; background:var(--gold);}
+
+  .nav-cta{display:flex; justify-content:flex-end; gap:12px; margin-top:44px;}
+
+  /* ===== Page 4: violation detail cards ===== */
+  .item-card{
+    border:1px solid var(--line); border-radius:8px; padding:20px 22px; margin-bottom:14px; background:var(--surface);
+    box-shadow:0 14px 30px -24px rgba(0,0,0,0.55);
+  }
+  .item-card .row1{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; flex-wrap:wrap;}
+  .item-card .aid{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--slate); border:1px solid var(--line); padding:3px 9px; border-radius:20px;}
+  .item-card h4{font-family:'Almarai',sans-serif; font-size:15px; font-weight:700;}
+  .tag{font-size:11px; font-weight:600; padding:4px 11px; border-radius:20px;}
+  .tag.high{background:var(--red-bg); color:var(--red);}
+  .tag.mid{background:var(--amber-bg); color:var(--amber);}
+  .tag.low{background:var(--green-bg); color:var(--green);}
+  .item-card p{font-size:13.5px; color:var(--text-soft); line-height:1.85;}
+
+  .rec-list{list-style:none;}
+  .rec-list li{
+    display:flex; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); font-size:14px; line-height:1.8;
+  }
+  .rec-list li .idx{font-family:'IBM Plex Mono',monospace; color:var(--gold); font-weight:600; flex-shrink:0;}
+
+  .empty-note{color:var(--slate); font-size:13px; padding:14px 0;}
+
+  /* ===== Page 5: download ===== */
+  .final-wrap{text-align:center; padding:40px 0;}
+  .final-wrap .icon-big{
+    width:88px; height:88px; border-radius:50%; border:1.5px solid var(--ink); margin:0 auto 26px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .final-wrap h2{font-family:'Almarai',sans-serif; font-size:24px; font-weight:800; margin-bottom:10px;}
+  .final-wrap p{color:var(--slate); font-size:14px; max-width:440px; margin:0 auto 30px; line-height:1.9;}
+
+  /* Printable report (hidden, used for PDF export) */
+  #printable{position:fixed; left:-9999px; top:0; width:760px; background:#fff; color:#111; padding:40px; direction:rtl; font-family:'IBM Plex Sans Arabic', sans-serif;}
+  #printable h1{font-family:'Almarai',sans-serif; font-size:24px; margin-bottom:4px;}
+  #printable .meta{color:#666; font-size:12px; margin-bottom:24px;}
+  #printable h2{font-size:16px; margin:22px 0 10px; border-bottom:1px solid #ccc; padding-bottom:6px;}
+  #printable .p-row{font-size:13px; margin-bottom:8px; line-height:1.7;}
+  #printable .p-score{font-size:34px; font-weight:700; font-family:'IBM Plex Mono',monospace;}
+
+  .disclaimer{
+    font-size:11.5px; color:var(--slate); text-align:center; margin-top:50px; line-height:1.8;
+    border-top:1px solid var(--line); padding-top:20px;
+  }
+
+  @media (max-width:720px){
+    .topbar{padding:16px 18px; flex-direction:column; gap:14px;}
+    .steps{flex-wrap:wrap; justify-content:center;}
+    main{padding:32px 18px 80px;}
+    .hero h1{font-size:28px;}
+    .score-panel{grid-template-columns:1fr; text-align:center;}
+    .stat-row{grid-template-columns:1fr;}
+  }
+
+  :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+  @media (prefers-reduced-motion: reduce){
+    .seal-spin{animation:none;}
+    .page.active{animation:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div class="brand-text">
+      <div class="name">ثاقب</div>
+      <div class="tag">مفتش ساما الافتراضي</div>
+    </div>
+  </div>
+  <div class="steps" id="stepsBar">
+    <div class="step active" data-step="1"><span class="num">١</span><span class="label">الرفع</span></div>
+    <div class="step" data-step="2"><span class="num">٢</span><span class="label">التحليل</span></div>
+    <div class="step" data-step="3"><span class="num">٣</span><span class="label">اللوحة</span></div>
+    <div class="step" data-step="4"><span class="num">٤</span><span class="label">التفاصيل</span></div>
+    <div class="step" data-step="5"><span class="num">٥</span><span class="label">التقرير</span></div>
+  </div>
+</div>
+
+<main>
+
+  <!-- PAGE 1: UPLOAD -->
+  <section class="page active" id="page1">
+    <div class="hero">
+      <div class="eyebrow">فحص الامتثال التنظيمي</div>
+      <h1>ارفع السياسة أو العقد،<br>واحصل على تقرير الامتثال خلال ثوانٍ</h1>
+      <p>ثاقب يقارن مستندك ببنود لوائح ساما تلقائيًا، ويكشف المطابقات والمخالفات والبنود التي تحتاج مراجعة بشرية.</p>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <div class="icon">📄</div>
+      <h3>اسحب الملف هنا أو اضغط للاختيار</h3>
+      <p>PDF أو Word — حتى 15 ميجابايت</p>
+      <input type="file" id="fileInput" accept=".pdf,.docx">
+      <div class="filetypes">
+        <span class="chip">.pdf</span>
+        <span class="chip">.docx</span>
+      </div>
+    </div>
+
+    <div class="filepicked" id="filePicked">
+      <div>
+        <div class="fname" id="fpName">—</div>
+        <div class="fmeta" id="fpMeta">—</div>
+      </div>
+      <button class="btn ghost" id="clearFile" style="padding:8px 16px; font-size:12px;">إزالة</button>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="startBtn" disabled>ابدأ الفحص</button>
+    </div>
+
+    <div class="demo-note">
+      هذا نموذج تجريبي يستخدم مجموعة مصغّرة وتوضيحية من بنود لوائح ساما لأغراض العرض،<br>
+      وليست النصوص النظامية الرسمية الكاملة الصادرة عن البنك المركزي السعودي.
+    </div>
+  </section>
+
+  <!-- PAGE 2: LOADING -->
+  <section class="page" id="page2">
+    <div class="loading-wrap">
+      <div class="seal-spin"><div class="dot"></div></div>
+      <div class="load-steps" id="loadSteps">
+        <div class="load-step" data-i="1"><span class="mark">◇</span><span>قراءة الملف واستخراج النص</span></div>
+        <div class="load-step" data-i="2"><span class="mark">◇</span><span>مقارنة البنود مع لوائح ساما</span></div>
+        <div class="load-step" data-i="3"><span class="mark">◇</span><span>حساب نسبة الامتثال</span></div>
+        <div class="load-step" data-i="4"><span class="mark">◇</span><span>إعداد التقرير</span></div>
+      </div>
+      <div class="error-box" id="errorBox">
+        <div style="font-weight:700; margin-bottom:8px;">تعذّر إكمال الفحص</div>
+        <div id="errorMsg" style="font-size:13px;">حدث خطأ أثناء تحليل المستند. حاول مرة أخرى.</div>
+      </div>
+      <div class="actions" style="margin-top:26px;">
+        <button class="btn ghost" id="retryBtn" style="display:none;">إعادة المحاولة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: DASHBOARD -->
+  <section class="page" id="page3">
+    <div class="dash-head">
+      <div>
+        <h2>لوحة الامتثال</h2>
+        <div class="fname-tag" id="dashFname">—</div>
+      </div>
+      <button class="btn ghost" id="backToUpload1" style="font-size:12px; padding:9px 18px;">فحص ملف آخر</button>
+    </div>
+
+    <div class="score-panel">
+      <div class="seal">
+        <svg width="180" height="180" viewBox="0 0 180 180">
+          <circle cx="90" cy="90" r="80" fill="none" stroke="#252C38" stroke-width="10"/>
+          <circle id="scoreRing" cx="90" cy="90" r="80" fill="none" stroke="#D4AF5A" stroke-width="10" stroke-linecap="round" stroke-dasharray="502" stroke-dashoffset="502"/>
+        </svg>
+        <div class="center">
+          <div class="score-num" id="scoreNum">0%</div>
+          <div class="score-label">نسبة الامتثال</div>
+        </div>
+      </div>
+      <div class="summary-text">
+        <span class="lead">ملخص الفحص</span>
+        <span id="summaryText">—</span>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-card matched">
+        <div class="n" id="matchedCount">٠</div>
+        <div class="l">بنود مطابقة</div>
+      </div>
+      <div class="stat-card violation">
+        <div class="n" id="violationCount">٠</div>
+        <div class="l">مخالفات</div>
+      </div>
+      <div class="stat-card review">
+        <div class="n" id="reviewCount">٠</div>
+        <div class="l">تحتاج مراجعة بشرية</div>
+      </div>
+    </div>
+
+    <div class="nav-cta">
+      <button class="btn ghost" id="toDetails">عرض تفاصيل المخالفات ←</button>
+    </div>
+  </section>
+
+  <!-- PAGE 4: DETAILS -->
+  <section class="page" id="page4">
+    <div class="dash-head">
+      <div>
+        <h2>تفاصيل المراجعة</h2>
+        <div class="fname-tag">البنود المخالفة والمحتاجة لمراجعة، مرتبطة برقم المادة النظامية النموذجية</div>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="bar"></span> المخالفات</div>
+    <div id="violationsList"></div>
+
+    <div class="section-title"><span class="bar"></span> تحتاج مراجعة بشرية</div>
+    <div id="reviewList"></div>
+
+    <div class="section-title"><span class="bar"></span> التوصيات</div>
+    <ul class="rec-list" id="recList"></ul>
+
+    <div class="nav-cta">
+      <button class="btn ghost" id="backToDash">← رجوع للوحة</button>
+      <button class="btn gold" id="toReport">إنشاء التقرير النهائي ←</button>
+    </div>
+  </section>
+
+  <!-- PAGE 5: FINAL REPORT -->
+  <section class="page" id="page5">
+    <div class="final-wrap">
+      <div class="icon-big">✓</div>
+      <h2>التقرير جاهز</h2>
+      <p>يمكنك تحميل تقرير الامتثال كملف PDF لمشاركته مع فريق الامتثال أو أرشفته.</p>
+      <div class="actions">
+        <button class="btn gold" id="downloadBtn">تحميل التقرير PDF</button>
+        <button class="btn ghost" id="restartBtn">فحص مستند جديد</button>
+      </div>
+    </div>
+    <div class="disclaimer">
+      تقرير ثاقب تجريبي مبني على مجموعة توضيحية ومصغّرة من بنود ساما، ولا يُعد بديلًا عن المراجعة القانونية والامتثالية الرسمية داخل الجهة.
+    </div>
+  </section>
+
+</main>
+
+<!-- Hidden printable template for PDF export -->
+<div id="printable">
+  <h1>تقرير الامتثال — ثاقب</h1>
+  <div class="meta" id="pMeta">—</div>
+  <h2>نسبة الامتثال</h2>
+  <div class="p-score" id="pScore">0%</div>
+  <div class="p-row" id="pSummary"></div>
+  <h2>البنود المطابقة (<span id="pMatchedCount">0</span>)</h2>
+  <div id="pMatchedList"></div>
+  <h2>المخالفات (<span id="pViolationCount">0</span>)</h2>
+  <div id="pViolationList"></div>
+  <h2>تحتاج مراجعة بشرية (<span id="pReviewCount">0</span>)</h2>
+  <div id="pReviewList"></div>
+  <h2>التوصيات</h2>
+  <div id="pRecList"></div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* ---------------- Sample / illustrative SAMA-style regulation set ----------------
+   NOTE: this is a small mock dataset for demo purposes, not the official SAMA text. */
+const SAMA_RULES = [
+  {id:"S-101", cat:"حماية بيانات العميل", title:"سرية وحماية بيانات العملاء", desc:"يجب على الجهة تصنيف بيانات العملاء وتقييد الوصول إليها، وعدم مشاركتها مع طرف ثالث دون موافقة صريحة أو غطاء نظامي واضح."},
+  {id:"S-102", cat:"مكافحة غسل الأموال", title:"العناية الواجبة تجاه العميل (KYC)", desc:"يجب توثيق هوية العميل والمستفيد الحقيقي قبل بدء العلاقة، مع تحديث البيانات دوريًا حسب مستوى المخاطر."},
+  {id:"S-103", cat:"مكافحة غسل الأموال", title:"الإبلاغ عن العمليات المشبوهة", desc:"يجب وجود آلية داخلية للكشف عن العمليات غير الاعتيادية ورفعها لوحدة الالتزام دون تأخير."},
+  {id:"S-104", cat:"الحوكمة المؤسسية", title:"استقلالية لجنة المراجعة والامتثال", desc:"يجب أن تعمل وظيفة الامتثال بشكل مستقل عن الوحدات التشغيلية وترفع تقاريرها مباشرة لمجلس الإدارة."},
+  {id:"S-105", cat:"إدارة المخاطر", title:"تحديد وتصنيف المخاطر التشغيلية", desc:"يجب أن تتضمن السياسة آلية دورية لتحديد وتقييم المخاطر التشغيلية والحد من أثرها."},
+  {id:"S-106", cat:"الاستعانة بمصادر خارجية", title:"ضوابط التعاقد مع مزودي الخدمة", desc:"يجب تضمين بنود حماية البيانات، واستمرارية الخدمة، وحق التدقيق عند التعاقد مع أي طرف ثالث لتقديم خدمات جوهرية."},
+  {id:"S-107", cat:"الأمن السيبراني", title:"ضوابط الوصول والتشفير", desc:"يجب حماية الأنظمة الحساسة بطبقات مصادقة متعددة وتشفير البيانات أثناء النقل والتخزين."},
+  {id:"S-108", cat:"حماية المستهلك المالي", title:"الإفصاح الواضح عن الرسوم والشروط", desc:"يجب أن تُعرض الرسوم والشروط والأحكام بلغة واضحة وغير مضللة قبل إبرام أي عقد مع العميل."},
+  {id:"S-109", cat:"استمرارية الأعمال", title:"خطة استمرارية الأعمال والتعافي من الكوارث", desc:"يجب وجود خطة مختبرة دوريًا لضمان استمرار الخدمات الحرجة عند وقوع أي حادث أو انقطاع."},
+  {id:"S-110", cat:"الحوكمة المؤسسية", title:"مدد الاحتفاظ بالسجلات", desc:"يجب الاحتفاظ بسجلات العمليات والعقود لمدة لا تقل عن المدة النظامية المحددة لإتاحتها عند الطلب."}
+];
+
+/* ---------------- State ---------------- */
+let extractedText = "";
+let currentFileName = "";
+let analysis = null;
+
+/* ---------------- Navigation ---------------- */
+function goToPage(n){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page'+n).classList.add('active');
+  document.querySelectorAll('.step').forEach(s=>{
+    const i = parseInt(s.dataset.step);
+    s.classList.remove('active','done');
+    if(i < n) s.classList.add('done');
+    if(i === n) s.classList.add('active');
+  });
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------------- Page 1: upload handling ---------------- */
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const filePicked = document.getElementById('filePicked');
+const startBtn = document.getElementById('startBtn');
+let selectedFile = null;
+
+dropzone.addEventListener('click', ()=>fileInput.click());
+dropzone.addEventListener('dragover', e=>{e.preventDefault(); dropzone.classList.add('drag');});
+dropzone.addEventListener('dragleave', ()=>dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e=>{
+  e.preventDefault(); dropzone.classList.remove('drag');
+  if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e=>{
+  if(e.target.files.length) handleFile(e.target.files[0]);
+});
+document.getElementById('clearFile').addEventListener('click', ()=>{
+  selectedFile = null;
+  filePicked.classList.remove('show');
+  startBtn.disabled = true;
+  fileInput.value = "";
+});
+
+function handleFile(file){
+  const okTypes = ['.pdf','.docx'];
+  const ext = '.' + file.name.split('.').pop().toLowerCase();
+  if(!okTypes.includes(ext)){
+    alert('الرجاء رفع ملف PDF أو DOCX فقط.');
+    return;
+  }
+  selectedFile = file;
+  document.getElementById('fpName').textContent = file.name;
+  document.getElementById('fpMeta').textContent = (file.size/1024/1024).toFixed(2) + ' ميجابايت';
+  filePicked.classList.add('show');
+  startBtn.disabled = false;
+}
+
+startBtn.addEventListener('click', ()=>{
+  if(!selectedFile) return;
+  currentFileName = selectedFile.name;
+  goToPage(2);
+  runPipeline(selectedFile);
+});
+
+/* ---------------- Page 2: extraction + analysis pipeline ---------------- */
+function setLoadStep(i, state){
+  const el = document.querySelector(`.load-step[data-i="${i}"]`);
+  document.querySelectorAll('.load-step').forEach(s=>s.classList.remove('current'));
+  if(state === 'current'){ el.classList.add('current'); el.querySelector('.mark').textContent = '◆'; }
+  if(state === 'done'){ el.classList.add('finished'); el.querySelector('.mark').textContent = '✓'; }
+}
+function resetLoadSteps(){
+  document.querySelectorAll('.load-step').forEach(s=>{
+    s.classList.remove('current','finished');
+    s.querySelector('.mark').textContent = '◇';
+  });
+  document.getElementById('errorBox').classList.remove('show');
+  document.getElementById('retryBtn').style.display = 'none';
+}
+
+async function extractPdfText(file){
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+  let text = "";
+  const maxPages = Math.min(pdf.numPages, 40);
+  for(let i=1;i<=maxPages;i++){
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    text += content.items.map(it=>it.str).join(' ') + '\n';
+  }
+  return text;
+}
+async function extractDocxText(file){
+  const buf = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({arrayBuffer: buf});
+  return result.value;
+}
+
+async function runPipeline(file){
+  resetLoadSteps();
+  try{
+    setLoadStep(1,'current');
+    const ext = '.' + file.name.split('.').pop().toLowerCase();
+    let text = ext === '.pdf' ? await extractPdfText(file) : await extractDocxText(file);
+    text = text.replace(/\s+/g,' ').trim();
+    if(!text || text.length < 30){
+      throw new Error('لم نتمكن من استخراج نص كافٍ من الملف. تأكد أن الملف يحتوي على نص وليس صورًا ممسوحة ضوئيًا فقط.');
+    }
+    extractedText = text.slice(0, 14000);
+    setLoadStep(1,'done');
+
+    setLoadStep(2,'current');
+    let result;
+    let usedMock = false;
+    try{
+      result = await analyzeWithAI(extractedText);
+    }catch(apiErr){
+      console.warn('AI API unavailable, falling back to local demo analysis:', apiErr);
+      result = generateMockAnalysis(extractedText);
+      usedMock = true;
+    }
+    setLoadStep(2,'done');
+
+    setLoadStep(3,'current');
+    await sleep(400);
+    setLoadStep(3,'done');
+
+    setLoadStep(4,'current');
+    analysis = result;
+    populateDashboard(result, usedMock);
+    await sleep(400);
+    setLoadStep(4,'done');
+
+    await sleep(300);
+    goToPage(3);
+  }catch(err){
+    console.error(err);
+    document.getElementById('errorMsg').textContent = err.message || 'حدث خطأ غير متوقع أثناء التحليل.';
+    document.getElementById('errorBox').classList.add('show');
+    document.getElementById('retryBtn').style.display = 'inline-block';
+  }
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+document.getElementById('retryBtn').addEventListener('click', ()=>{
+  if(selectedFile) runPipeline(selectedFile);
+});
+
+async function analyzeWithAI(docText){
+  const rulesBlock = SAMA_RULES.map(r=>`(${r.id}) [${r.cat}] ${r.title}: ${r.desc}`).join('\n');
+
+  const systemPrompt = `أنت مساعد امتثال تنظيمي متخصص في القطاع المصرفي السعودي. لديك مجموعة مصغّرة وتوضيحية (نموذجية وليست رسمية) من بنود لوائح ساما أدناه. مهمتك مقارنة نص المستند المرفوع مع هذه البنود فقط، وإخراج تقييم امتثال.
+
+بنود ساما النموذجية:
+${rulesBlock}
+
+أعد الإجابة بصيغة JSON صرفة فقط، بدون أي نص إضافي أو علامات markdown، وفق هذا المخطط بالضبط:
+{
+  "compliance_score": رقم من 0 إلى 100,
+  "summary": "ملخص من جملتين عن حالة الامتثال العامة للمستند",
+  "matched": [ {"article_id":"S-10x","title":"...","note":"سبب اعتبار هذا البند مطابقًا"} ],
+  "violations": [ {"article_id":"S-10x","title":"...","issue":"وصف المخالفة بدقة","severity":"عالية|متوسطة|منخفضة"} ],
+  "needs_review": [ {"article_id":"S-10x","title":"...","note":"لماذا يحتاج مراجعة بشرية"} ],
+  "recommendations": ["توصية 1","توصية 2","توصية 3"]
+}
+اجعل التقييم واقعيًا: إن لم يذكر المستند بندًا معينًا صراحة ولم يخالفه بوضوح، ضعه ضمن "تحتاج مراجعة". لا تخترع بنود ساما خارج القائمة أعلاه.`;
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [
+        { role: "user", content: `نص المستند المطلوب تحليله:\n\n${docText}` }
+      ]
+    })
+  });
+
+  if(!response.ok){
+    throw new Error('تعذّر الاتصال بخدمة التحليل. حاول مرة أخرى بعد قليل.');
+  }
+  const data = await response.json();
+  const textBlock = (data.content || []).map(b=>b.text || "").join("\n");
+  const cleaned = textBlock.replace(/```json/g,'').replace(/```/g,'').trim();
+  let parsed;
+  try{
+    parsed = JSON.parse(cleaned);
+  }catch(e){
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if(match){ parsed = JSON.parse(match[0]); }
+    else throw new Error('تعذّر قراءة نتيجة التحليل. حاول مرة أخرى.');
+  }
+  return parsed;
+}
+
+/* ---------------- Local demo fallback (used when the AI API isn't reachable,
+   e.g. when this file is opened directly on a laptop instead of as a Claude.ai artifact) ---------------- */
+function generateMockAnalysis(docText){
+  const lower = docText.toLowerCase();
+  const matched = [];
+  const violations = [];
+  const needsReview = [];
+
+  // Very simple keyword-based heuristic just to make the offline demo feel responsive
+  // to the uploaded text — this is NOT real regulatory analysis.
+  const keywordMap = {
+    "S-101":["بيانات","خصوصية","سرية","data","privacy"],
+    "S-102":["عميل","kyc","هوية","العناية الواجبة"],
+    "S-103":["غسل الأموال","مشبوه","aml"],
+    "S-104":["امتثال","لجنة","استقلال","حوكمة"],
+    "S-105":["مخاطر","risk"],
+    "S-106":["مصادر خارجية","مورد","طرف ثالث","outsourc"],
+    "S-107":["تشفير","سيبراني","أمن المعلومات","cyber"],
+    "S-108":["رسوم","إفصاح","شروط وأحكام"],
+    "S-109":["استمرارية","كوارث","طوارئ"],
+    "S-110":["سجلات","أرشفة","احتفاظ"]
+  };
+
+  SAMA_RULES.forEach(rule=>{
+    const kws = keywordMap[rule.id] || [];
+    const mentioned = kws.some(k=>lower.includes(k.toLowerCase()));
+    if(mentioned){
+      if((matched.length + violations.length) % 3 === 2){
+        violations.push({article_id:rule.id, title:rule.title, issue:`لم يتضمن المستند تفاصيل كافية تثبت الالتزام الكامل ببند "${rule.title}" رغم الإشارة إليه.`, severity:["عالية","متوسطة"][violations.length % 2]});
+      } else {
+        matched.push({article_id:rule.id, title:rule.title, note:`تمت الإشارة لما يخص "${rule.title}" ضمن نص المستند.`});
+      }
+    } else {
+      needsReview.push({article_id:rule.id, title:rule.title, note:`لم يذكر المستند صراحة ما يخص "${rule.title}"، يحتاج تأكيد بشري.`});
+    }
+  });
+
+  const total = SAMA_RULES.length;
+  const score = Math.round((matched.length / total) * 100);
+
+  return {
+    compliance_score: score,
+    summary: "هذا تحليل تجريبي (وضع العرض المحلي دون اتصال بنموذج الذكاء الاصطناعي)، مبني على مطابقة كلمات مفتاحية بسيطة وليس تحليلًا فعليًا دقيقًا.",
+    matched,
+    violations,
+    needs_review: needsReview,
+    recommendations: [
+      "وثّق كل بند من بنود ساما بشكل صريح داخل السياسة بدلًا من الإشارة الضمنية.",
+      "أضف قسمًا مخصصًا لحماية البيانات وتشفيرها إن لم يكن موجودًا.",
+      "اعرض السياسة على فريق الامتثال الرسمي لتأكيد النتائج قبل الاعتماد."
+    ]
+  };
+}
+
+/* ---------------- Page 3: dashboard population ---------------- */
+function toArabicDigits(n){
+  const map = {'0':'٠','1':'١','2':'٢','3':'٣','4':'٤','5':'٥','6':'٦','7':'٧','8':'٨','9':'٩'};
+  return String(n).split('').map(c=>map[c]!==undefined?map[c]:c).join('');
+}
+
+function populateDashboard(res, isMock){
+  document.getElementById('dashFname').textContent = currentFileName +
+    (isMock ? '  •  وضع العرض المحلي (تحليل تجريبي بدون اتصال بنموذج الذكاء الاصطناعي)' : '');
+
+  const score = Math.max(0, Math.min(100, Math.round(res.compliance_score || 0)));
+  const circumference = 2 * Math.PI * 80;
+  const offset = circumference * (1 - score/100);
+  const ring = document.getElementById('scoreRing');
+  ring.style.transition = 'stroke-dashoffset 1.2s ease';
+  setTimeout(()=>{ ring.setAttribute('stroke-dashoffset', offset); }, 100);
+  let ringColor = score >= 80 ? '#3FC088' : score >= 50 ? '#D4AF5A' : '#F0625A';
+  ring.setAttribute('stroke', ringColor);
+
+  animateNumber(document.getElementById('scoreNum'), score);
+  document.getElementById('summaryText').textContent = res.summary || 'لا يوجد ملخص متاح.';
+
+  const matched = res.matched || [];
+  const violations = res.violations || [];
+  const review = res.needs_review || [];
+
+  document.getElementById('matchedCount').textContent = toArabicDigits(matched.length);
+  document.getElementById('violationCount').textContent = toArabicDigits(violations.length);
+  document.getElementById('reviewCount').textContent = toArabicDigits(review.length);
+
+  // Details page
+  const vList = document.getElementById('violationsList');
+  vList.innerHTML = violations.length ? '' : '<div class="empty-note">لم يتم رصد مخالفات صريحة ضمن مجموعة البنود النموذجية.</div>';
+  violations.forEach(v=>{
+    const sevClass = v.severity && v.severity.includes('عالية') ? 'high' : (v.severity && v.severity.includes('متوسطة') ? 'mid' : 'low');
+    vList.insertAdjacentHTML('beforeend', `
+      <div class="item-card">
+        <div class="row1">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="aid">${v.article_id || '—'}</span>
+            <h4>${escapeHtml(v.title || '')}</h4>
+          </div>
+          <span class="tag ${sevClass}">${escapeHtml(v.severity || 'غير محددة')}</span>
+        </div>
+        <p>${escapeHtml(v.issue || '')}</p>
+      </div>`);
+  });
+
+  const rList = document.getElementById('reviewList');
+  rList.innerHTML = review.length ? '' : '<div class="empty-note">لا توجد بنود بحاجة لمراجعة بشرية إضافية.</div>';
+  review.forEach(r=>{
+    rList.insertAdjacentHTML('beforeend', `
+      <div class="item-card">
+        <div class="row1">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="aid">${r.article_id || '—'}</span>
+            <h4>${escapeHtml(r.title || '')}</h4>
+          </div>
+          <span class="tag mid">مراجعة</span>
+        </div>
+        <p>${escapeHtml(r.note || '')}</p>
+      </div>`);
+  });
+
+  const recList = document.getElementById('recList');
+  recList.innerHTML = '';
+  (res.recommendations || []).forEach((rec,idx)=>{
+    recList.insertAdjacentHTML('beforeend', `<li><span class="idx">${toArabicDigits(idx+1)}.</span><span>${escapeHtml(rec)}</span></li>`);
+  });
+  if(!(res.recommendations||[]).length){
+    recList.innerHTML = '<li class="empty-note">لا توجد توصيات إضافية.</li>';
+  }
+
+  buildPrintable(res, score, matched, violations, review);
+}
+
+function animateNumber(el, target){
+  let cur = 0;
+  const step = Math.max(1, Math.round(target/30));
+  const iv = setInterval(()=>{
+    cur += step;
+    if(cur >= target){ cur = target; clearInterval(iv); }
+    el.textContent = cur + '%';
+  }, 20);
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ---------------- Printable / PDF export ---------------- */
+function buildPrintable(res, score, matched, violations, review){
+  document.getElementById('pMeta').textContent = `الملف: ${currentFileName} — تاريخ الفحص: ${new Date().toLocaleDateString('ar-SA')}`;
+  document.getElementById('pScore').textContent = score + '%';
+  document.getElementById('pSummary').textContent = res.summary || '';
+
+  document.getElementById('pMatchedCount').textContent = matched.length;
+  document.getElementById('pMatchedList').innerHTML = matched.map(m=>
+    `<div class="p-row"><b>${escapeHtml(m.article_id||'')}</b> — ${escapeHtml(m.title||'')}: ${escapeHtml(m.note||'')}</div>`
+  ).join('') || '<div class="p-row">لا يوجد</div>';
+
+  document.getElementById('pViolationCount').textContent = violations.length;
+  document.getElementById('pViolationList').innerHTML = violations.map(v=>
+    `<div class="p-row"><b>${escapeHtml(v.article_id||'')}</b> — ${escapeHtml(v.title||'')} [${escapeHtml(v.severity||'')}]: ${escapeHtml(v.issue||'')}</div>`
+  ).join('') || '<div class="p-row">لا يوجد</div>';
+
+  document.getElementById('pReviewCount').textContent = review.length;
+  document.getElementById('pReviewList').innerHTML = review.map(r=>
+    `<div class="p-row"><b>${escapeHtml(r.article_id||'')}</b> — ${escapeHtml(r.title||'')}: ${escapeHtml(r.note||'')}</div>`
+  ).join('') || '<div class="p-row">لا يوجد</div>';
+
+  document.getElementById('pRecList').innerHTML = (res.recommendations||[]).map((r,i)=>
+    `<div class="p-row">${i+1}. ${escapeHtml(r)}</div>`
+  ).join('') || '<div class="p-row">لا يوجد</div>';
+}
+
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  const el = document.getElementById('printable');
+  const opt = {
+    margin: 10,
+    filename: `تقرير-ثاقب-${currentFileName.replace(/\.[^.]+$/,'')}.pdf`,
+    image: {type:'jpeg', quality:0.98},
+    html2canvas: {scale:2, windowWidth: 800},
+    jsPDF: {unit:'mm', format:'a4', orientation:'portrait'}
+  };
+  html2pdf().set(opt).from(el).save();
+});
+
+/* ---------------- Nav buttons ---------------- */
+document.getElementById('toDetails').addEventListener('click', ()=>goToPage(4));
+document.getElementById('backToDash').addEventListener('click', ()=>goToPage(3));
+document.getElementById('toReport').addEventListener('click', ()=>goToPage(5));
+document.getElementById('backToUpload1').addEventListener('click', ()=>resetAll());
+document.getElementById('restartBtn').addEventListener('click', ()=>resetAll());
+
+function resetAll(){
+  selectedFile = null;
+  filePicked.classList.remove('show');
+  startBtn.disabled = true;
+  fileInput.value = "";
+  extractedText = "";
+  analysis = null;
+  goToPage(1);
+}
+</script>
+</body>
+</html>
